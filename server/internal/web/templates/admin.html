@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Bee Delivery Day</title>
+<style>
+:root { --blue:#1A6FAF; --cream:#FDFAF3; --border:#E8E2D8; --dark:#1A1A1A; --muted:#8A8A8A; --green:#1A7A40; --red:#C0392B; }
+body { margin:0; font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--cream); color:var(--dark); }
+.hdr { background:var(--blue); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.hdr a, .hdr button { background:rgba(255,255,255,0.2); border:none; color:#fff; font-weight:800; font-size:14px; padding:8px 14px; border-radius:10px; cursor:pointer; text-decoration:none; font-family:inherit; }
+.hdr h1 { margin:0; color:#fff; font-size:19px; }
+.scroll { padding:12px 16px 40px; max-width:720px; margin:0 auto; }
+.card { background:#fff; border:1.5px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px; }
+.card h3 { margin:0 0 14px; font-size:17px; font-weight:900; }
+label { display:block; font-size:12px; font-weight:800; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.5px; }
+input, select { width:100%; padding:13px 14px; font-size:15px; border-radius:11px; border:1.5px solid var(--border); background:var(--cream); box-sizing:border-box; font-family:inherit; margin-bottom:13px; }
+.btn { width:100%; padding:16px; border:none; border-radius:14px; font-size:18px; font-weight:900; cursor:pointer; font-family:inherit; color:#fff; }
+.btn-blue { background:var(--blue); margin-top:4px; }
+.btn-red { background:var(--red); }
+.toast { margin-bottom:14px; padding:12px 16px; border-radius:10px; font-weight:700; }
+.toast.ok { background:#D4F5E2; color:#1A7A40; }
+.toast.err { background:#FADBD8; color:#C0392B; }
+.od { padding:11px 14px; margin-bottom:9px; border-radius:11px; border:1.5px solid var(--border); background:#F7F7F7; }
+.od.in { background:#D4F5E2; border-color:var(--green); }
+.row { display:flex; justify-content:space-between; }
+.muted { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <a href="/">← Home</a>
+  <h1>⚙️ Admin Setup</h1>
+  <form method="post" action="/admin/logout" style="margin:0"><button type="submit">Logout</button></form>
+</div>
+<div class="scroll">
+{{if eq .Toast "badpin"}}<div class="toast err">Incorrect PIN.</div>{{end}}
+{{if eq .Toast "noname"}}<div class="toast err">Enter a customer name.</div>{{end}}
+{{if eq .Toast "added"}}<div class="toast ok">Order added.</div>{{end}}
+{{if eq .Toast "reset"}}<div class="toast ok">All data reset.</div>{{end}}
+{{if .ImportNote}}<div class="toast {{if .ImportOK}}ok{{else}}err{{end}}">{{.ImportNote}}</div>{{end}}
+
+<div class="card">
+  <h3>Import orders (CSV)</h3>
+  <p class="muted" style="margin-top:-8px;margin-bottom:14px">Merges with existing data: matching <strong>id</strong> updates only non-empty cells; rows without <strong>id</strong> create new orders. Re-importing the same file is safe when ids are stable.</p>
+  <p class="muted" style="margin-bottom:12px;font-size:12px">Header row must include <strong>name</strong> and <strong>day</strong> columns (cells may be blank on update-only rows). Optional: <strong>id</strong>, phone, type, size, breed, queen, qty, paid, checked_in, checked_in_at. Days: Day 1, Day 2, Day 3. Type: Package or Nuc.</p>
+  <form method="post" action="/admin/import-csv" enctype="multipart/form-data" style="margin-bottom:16px">
+    <label>CSV file</label>
+    <input type="file" name="csv_file" accept=".csv,text/csv,text/plain" style="padding:10px">
+    <button type="submit" class="btn btn-blue" style="margin-top:8px">Upload &amp; merge</button>
+  </form>
+  <form method="post" action="/admin/import-csv" enctype="multipart/form-data">
+    <label>Or paste CSV</label>
+    <textarea name="csv_text" rows="8" style="width:100%;min-height:140px;padding:13px 14px;font-size:14px;border-radius:11px;border:1.5px solid var(--border);background:var(--cream);box-sizing:border-box;font-family:ui-monospace,monospace;margin-bottom:13px" placeholder="id,name,phone,day,type,size,breed,queen,qty,paid,checked_in,checked_in_at"></textarea>
+    <button type="submit" class="btn btn-blue">Merge pasted CSV</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Add Order</h3>
+  <form method="post" action="/admin/order">
+    <label>Customer Name *</label>
+    <input name="name" value="{{.Form.Name}}" required>
+    <label>Phone / Email</label>
+    <input name="phone" value="{{.Form.Phone}}">
+    <label>Delivery Day</label>
+    <select name="day">{{range $d := days}}<option value="{{$d}}" {{if eq $d $.Form.Day}}selected{{end}}>{{$d}}</option>{{end}}</select>
+    <label>Product Type</label>
+    <select name="type">
+      <option value="Package" {{if eq $.Form.Type "Package"}}selected{{end}}>Package</option>
+      <option value="Nuc" {{if eq $.Form.Type "Nuc"}}selected{{end}}>Nuc</option>
+    </select>
+    <label>Package Size</label>
+    <select name="size">{{range $s := sizes}}<option value="{{$s}}" {{if eq $s $.Form.Size}}selected{{end}}>{{$s}}</option>{{end}}<option value="N/A" {{if eq $.Form.Size "N/A"}}selected{{end}}>N/A</option></select>
+    <label>Breed</label>
+    <select name="breed">{{range $b := breeds}}<option value="{{$b}}" {{if eq $b $.Form.Breed}}selected{{end}}>{{$b}}</option>{{end}}</select>
+    <label>Queen</label>
+    <select name="queen">{{range $q := queens}}<option value="{{$q}}" {{if eq $q $.Form.Queen}}selected{{end}}>{{$q}}</option>{{end}}</select>
+    <label>Qty</label>
+    <select name="qty">{{range $n := list "1" "2" "3" "4" "5"}}<option value="{{$n}}" {{if eq $n $.Form.Qty}}selected{{end}}>{{$n}}</option>{{end}}</select>
+    <label>Paid?</label>
+    <select name="paid">{{range $p := list "Y" "N"}}<option value="{{$p}}" {{if eq $p $.Form.Paid}}selected{{end}}>{{$p}}</option>{{end}}</select>
+    <button type="submit" class="btn btn-blue">+ Add Order</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>All Orders ({{len .Orders}})</h3>
+  {{if eq (len .Orders) 0}}<p class="muted">No orders yet.</p>{{end}}
+  {{range rev .Orders}}
+  <div class="od{{if .CheckedIn}} in{{end}}">
+    <div class="row"><span style="font-weight:800;font-size:15px">{{.Name}}</span><span class="muted" style="font-size:12px">{{.Day}}</span></div>
+    <div class="muted" style="margin-top:3px">{{if eq .Type "Package"}}📦 {{.Size}}{{else}}🍯 Nuc{{end}} · {{.Breed}} · {{.Queen}} queen{{if and .Qty (ne .Qty "1")}} ×{{.Qty}}{{end}}</div>
+    <div style="font-size:12px;margin-top:3px;color:{{if .CheckedIn}}var(--green){{else}}var(--muted){{end}}">
+      {{if .CheckedIn}}✅ Checked in at {{.CheckedInAt}}{{else}}⏳ Pending{{end}}
+      {{if and (eq .Paid "N") (not .CheckedIn)}}<span style="color:var(--red);margin-left:8px">⚠️ Unpaid</span>{{end}}
+    </div>
+  </div>
+  {{end}}
+</div>
+
+<div class="card">
+  <h3>Quick Inventory Set</h3>
+  <p class="muted" style="margin-top:-8px;margin-bottom:14px">Use Station 2 for +/− during the day. Set starting counts here.</p>
+  {{range $day := days}}
+  <div style="margin-bottom:16px">
+    <div style="font-weight:800;font-size:14px;margin-bottom:8px">{{$day}}</div>
+    {{range $sz := sizes}}{{range $br := breeds}}{{range $qu := queens}}
+    <form method="post" action="/admin/inv" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:10px">
+      <span class="muted" style="font-size:13px;flex:1">📦 {{$sz}} · {{$br}} · {{$qu}}</span>
+      <input type="hidden" name="key" value="{{pkey "Package" $sz $br $qu $day}}">
+      <input type="number" name="value" min="0" value="{{index $.Inv (pkey "Package" $sz $br $qu $day)}}" style="width:70px;margin:0" onchange="this.form.requestSubmit()">
+    </form>
+    {{end}}{{end}}{{end}}
+    {{range $br := breeds}}{{range $qu := queens}}
+    <form method="post" action="/admin/inv" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:10px">
+      <span class="muted" style="font-size:13px;flex:1">🍯 Nuc · {{$br}} · {{$qu}}</span>
+      <input type="hidden" name="key" value="{{pkey "Nuc" "N/A" $br $qu $day}}">
+      <input type="number" name="value" min="0" value="{{index $.Inv (pkey "Nuc" "N/A" $br $qu $day)}}" style="width:70px;margin:0" onchange="this.form.requestSubmit()">
+    </form>
+    {{end}}{{end}}
+  </div>
+  {{end}}
+</div>
+
+<div class="card" style="border-color:#FADBD8">
+  <h3 style="color:var(--red)">⚠️ Danger Zone</h3>
+  <form method="post" action="/admin/reset" onsubmit="return confirm('Reset ALL orders and inventory? This cannot be undone.');">
+    <button type="submit" class="btn btn-red">Reset All Data</button>
+  </form>
+</div>
+</div>
+</body>
+</html>

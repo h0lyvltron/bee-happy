@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin login</title>
+<style>
+body { margin:0; font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:#FDFAF3; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+.card { background:#fff; border:1.5px solid #E8E2D8; border-radius:14px; padding:28px; max-width:360px; width:100%; }
+h1 { margin:0 0 8px; font-size:22px; color:#1A1A1A; }
+p { color:#8A8A8A; font-size:14px; margin:0 0 18px; }
+label { display:block; font-size:12px; font-weight:800; color:#8A8A8A; margin-bottom:6px; text-transform:uppercase; }
+input { width:100%; padding:13px 14px; font-size:16px; border-radius:11px; border:1.5px solid #E8E2D8; box-sizing:border-box; font-family:inherit; }
+button { width:100%; margin-top:16px; padding:16px; background:#1A6FAF; color:#fff; border:none; border-radius:12px; font-size:16px; font-weight:900; cursor:pointer; font-family:inherit; }
+a { display:inline-block; margin-top:14px; color:#1A6FAF; font-weight:700; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Admin</h1>
+  <p>Enter the PIN configured on the server (<code>BEE_ADMIN_PIN</code>).</p>
+  <form method="post" action="/admin/login">
+    <label for="pin">PIN</label>
+    <input id="pin" name="pin" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+  </form>
+  <a href="/">← Home</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bee Delivery Day</title>
+<style>
+:root {
+  --honey:#E8921C; --honey-dark:#C47A15; --cream:#FDFAF3; --dark:#1A1A1A; --muted:#8A8A8A;
+  --border:#E8E2D8; --white:#FFF; --green:#1A7A40; --orange:#E67E22; --blue:#1A6FAF;
+}
+* { box-sizing: border-box; }
+body { margin:0; font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--cream); color:var(--dark); min-height:100vh; display:flex; flex-direction:column; }
+.hero { background:linear-gradient(160deg,var(--honey) 0%,var(--honey-dark) 100%); padding:36px 24px 28px; text-align:center; }
+.hero h1 { color:var(--white); font-size:30px; font-weight:900; margin:0; letter-spacing:-0.5px; }
+.hero p { color:rgba(255,255,255,0.8); margin:6px 0 0; font-size:15px; font-weight:600; }
+.stats { display:flex; gap:12px; padding:18px 18px 4px; }
+.stat { flex:1; background:var(--white); border:1.5px solid var(--border); border-radius:13px; padding:13px 8px; text-align:center; }
+.stat .n { font-size:26px; font-weight:900; }
+.stat .l { font-size:11px; color:var(--muted); margin-top:2px; font-weight:600; }
+.stations { padding:16px 18px; display:flex; flex-direction:column; gap:14px; flex:1; }
+.st { display:flex; align-items:center; gap:18px; color:var(--white); border:none; border-radius:18px; padding:20px 22px; cursor:pointer; text-align:left; font-family:inherit; text-decoration:none; box-shadow:0 3px 14px rgba(0,0,0,0.15); }
+.st .ic { font-size:34px; line-height:1; }
+.st .t { font-size:19px; font-weight:900; }
+.st .s { font-size:13px; opacity:0.82; margin-top:3px; font-weight:600; }
+.foot { padding:4px 18px; text-align:center; font-size:11px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div style="font-size:52px;margin-bottom:8px">🐝</div>
+  <h1>Bee Delivery Day</h1>
+  <p>Select your station below</p>
+</div>
+<div class="stats">
+  <div class="stat"><div class="n" style="color:var(--dark)">{{.Total}}</div><div class="l">Total Orders</div></div>
+  <div class="stat"><div class="n" style="color:var(--green)">{{.Done}}</div><div class="l">Checked In</div></div>
+  <div class="stat"><div class="n" style="color:{{if gt .Pend 0}}var(--orange){{else}}var(--green){{end}}">{{.Pend}}</div><div class="l">Pending</div></div>
+</div>
+<div class="stations">
+  <a class="st" style="background:var(--honey)" href="/checkin"><span class="ic">📋</span><span><span class="t">Station 1 — Check-In</span><div class="s">Search customer · Confirm order · Post-it label</div></span></a>
+  <a class="st" style="background:var(--green)" href="/inventory"><span class="ic">📦</span><span><span class="t">Station 2 — Inventory</span><div class="s">Live stock · Update counts · Track shortfalls</div></span></a>
+  <a class="st" style="background:var(--blue)" href="/admin"><span class="ic">⚙️</span><span><span class="t">Admin — Setup</span><div class="s">Add orders · Set starting inventory · Reset</div></span></a>
+</div>
+<p class="foot">Shared data on server · SSE sync on stations</p>
+</body>
+</html>

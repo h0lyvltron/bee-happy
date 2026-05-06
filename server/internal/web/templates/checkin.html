@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-In · Bee Delivery Day</title>
+<script src="/static/htmx.min.js"></script>
+<script src="/static/htmx-sse.js"></script>
+<style>
+:root { --honey:#E8921C; --cream:#FDFAF3; --dark:#1A1A1A; --mid:#4A4A4A; --muted:#8A8A8A; --border:#E8E2D8; --white:#FFF; --green:#1A7A40; --green-light:#D4F5E2; --honey-light:#FEF3DC; }
+body { margin:0; font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--cream); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+.hdr { background:var(--honey); padding:14px 18px 12px; flex-shrink:0; }
+.hrow { display:flex; align-items:center; justify-content:space-between; }
+.back { background:rgba(255,255,255,0.2); border:none; color:#fff; font-weight:800; font-size:14px; padding:8px 14px; border-radius:10px; cursor:pointer; min-width:60px; text-decoration:none; display:inline-block; }
+.ht { color:#fff; font-weight:900; font-size:19px; text-align:center; line-height:1.2; }
+.hs { color:rgba(255,255,255,0.75); font-size:12px; text-align:center; margin-top:2px; }
+.tabs { display:flex; gap:8px; margin-top:11px; }
+.tabs a { flex:1; padding:9px 4px; border-radius:9px; border:none; font-weight:800; font-size:13px; cursor:pointer; text-align:center; text-decoration:none; font-family:inherit; }
+.tab-on { background:#fff; color:var(--honey); }
+.tab-off { background:rgba(255,255,255,0.22); color:#fff; }
+.search { margin-top:10px; }
+.search input { width:100%; padding:14px 18px; font-size:17px; border-radius:12px; border:none; background:rgba(255,255,255,0.97); outline:none; font-family:inherit; font-weight:600; }
+.scroll { flex:1; overflow-y:auto; padding:12px 16px; }
+.order-card { width:100%; background:#fff; border:2px solid var(--border); border-radius:14px; padding:16px; margin-bottom:10px; text-align:left; cursor:pointer; font-family:inherit; display:block; }
+.order-card.in { background:var(--green-light); border-color:var(--green); }
+.order-card .row { display:flex; justify-content:space-between; align-items:flex-start; }
+.order-card .grow { flex:1; min-width:0; padding-right:10px; }
+.order-card .name { font-size:19px; font-weight:800; color:var(--dark); }
+.order-card .phone { font-size:13px; color:var(--muted); margin-top:2px; }
+.order-card .detail { margin-top:6px; font-size:14px; color:var(--mid); }
+.order-card .qty { color:var(--honey); font-weight:800; }
+.order-card .meta { text-align:right; flex-shrink:0; }
+.badge { border-radius:20px; padding:4px 11px; font-size:12px; font-weight:800; display:inline-block; }
+.badge.g { background:var(--green-light); color:var(--green); }
+.badge.h { background:var(--honey-light); color:var(--honey); }
+.dayl { font-size:11px; color:var(--muted); margin-top:5px; }
+#sheet-mount { position:relative; z-index:5; }
+</style>
+</head>
+<body hx-ext="sse" sse-connect="/events">
+<div class="hdr">
+  <div class="hrow">
+    <a class="back" href="/">← Home</a>
+    <div>
+      <div class="ht">📋 Station 1 · Check-In</div>
+      <div class="hs">Live sync (SSE) · {{.DayDone}} in · {{.DayPending}} pending</div>
+    </div>
+    <div style="width:68px"></div>
+  </div>
+  <div class="tabs">
+    {{range $d := days}}
+    <a class="{{if eq $d $.Day}}tab-on{{else}}tab-off{{end}}" href="/checkin?day={{qesc $d}}&search={{qesc $.Search}}">{{$d}}</a>
+    {{end}}
+  </div>
+  <form class="search" hx-get="/checkin/partials/orders" hx-target="#order-list" hx-trigger="input delay:300ms from:input[name=search]">
+    <input type="hidden" name="day" value="{{.Day}}">
+    <input name="search" value="{{.Search}}" placeholder="🔍  Search by name or phone…" autocomplete="off" style="width:100%;padding:14px 18px;font-size:17px;border-radius:12px;border:none;background:rgba(255,255,255,0.97);outline:none;font-family:inherit;font-weight:600">
+  </form>
+</div>
+<div class="scroll">
+  <div id="order-list"
+    hx-get="/checkin/partials/orders?day={{qesc .Day}}&search={{qesc .Search}}"
+    hx-trigger="sse:sync from:body, every 60s"
+    hx-swap="innerHTML">
+{{template "checkin_order_list_content" .}}
+  </div>
+</div>
+<div id="sheet-mount">{{if .PickSheet}}{{template "sheetmount" .PickSheet}}{{end}}</div>
+</body>
+</html>

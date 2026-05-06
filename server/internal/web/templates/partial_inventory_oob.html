@@ -1,0 +1,4 @@
+<div id="inv-sub" hx-swap-oob="true" class="hs{{if gt .Shortfalls 0}} w{{end}}">{{if gt .Shortfalls 0}}⚠️ {{.Shortfalls}} shortfall{{if ne .Shortfalls 1}}s{{end}}{{else}}All clear ✓{{end}}</div>
+<div id="inv-rows-inner" hx-swap-oob="true">
+{{template "inventory_rows_inner" .}}
+</div>

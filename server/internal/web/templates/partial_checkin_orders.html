@@ -1,0 +1,31 @@
+{{define "checkin_order_list_content"}}
+{{if .SearchActive}}
+<p class="muted" style="font-size:13px;color:#8A8A8A;margin-bottom:10px">Searching all days — {{len .Orders}} result{{if ne (len .Orders) 1}}s{{end}}</p>
+{{end}}
+{{if eq (len .Orders) 0}}
+<div style="text-align:center;color:#8A8A8A;margin-top:52px">
+  <div style="font-size:36px;margin-bottom:10px">🤷</div>
+  <div style="font-weight:700;font-size:16px">No orders found</div>
+</div>
+{{end}}
+{{range .Orders}}
+<button type="button" class="order-card{{if .CheckedIn}} in{{end}}"
+  hx-get="/checkin/partials/sheet?id={{qesc .ID}}&day={{qesc $.Day}}&search={{qesc $.Search}}"
+  hx-target="#sheet-mount" hx-swap="innerHTML">
+  <div class="row">
+    <div class="grow">
+      <div class="name">{{.Name}}</div>
+      {{if .Phone}}<div class="phone">{{.Phone}}</div>{{end}}
+      <div class="detail">
+        {{if eq .Type "Package"}}📦 {{.Size}} Package{{else}}🍯 Nuc{{end}} · {{.Breed}} · {{.Queen}} queen
+        {{if and .Qty (ne .Qty "1")}}<span class="qty"> ×{{.Qty}}</span>{{end}}
+      </div>
+    </div>
+    <div class="meta">
+      {{if .CheckedIn}}<span class="badge g">✓ In</span>{{else}}<span class="badge h">Pending</span>{{end}}
+      <div class="dayl">{{.Day}}</div>
+    </div>
+  </div>
+</button>
+{{end}}
+{{end}}

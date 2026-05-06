@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory · Bee Delivery Day</title>
+<script src="/static/htmx.min.js"></script>
+<script src="/static/htmx-sse.js"></script>
+<style>
+:root { --green:#1A7A40; --cream:#FDFAF3; --border:#E8E2D8; --dark:#1A1A1A; --mid:#4A4A4A; --muted:#8A8A8A; --white:#FFF; --blue:#1A6FAF; --red:#C0392B; --orange:#E67E22; }
+.tab-on { background:#fff !important; color:var(--green) !important; }
+.tab-off { background:rgba(255,255,255,0.22) !important; color:#fff !important; }
+body { margin:0; font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--cream); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+.hdr { background:var(--green); padding:14px 18px 12px; flex-shrink:0; }
+.hrow { display:flex; align-items:center; justify-content:space-between; }
+.back { background:rgba(255,255,255,0.2); border:none; color:#fff; font-weight:800; font-size:14px; padding:8px 14px; border-radius:10px; cursor:pointer; min-width:60px; text-decoration:none; display:inline-block; }
+.ht { color:#fff; font-weight:900; font-size:19px; text-align:center; line-height:1.2; }
+.hs { color:rgba(255,255,255,0.75); font-size:12px; text-align:center; margin-top:2px; }
+.hs.w { color:#FFD580; }
+.tabs { display:flex; gap:8px; margin-top:11px; }
+.tabs a { flex:1; padding:9px 4px; border-radius:9px; text-decoration:none; font-weight:800; font-size:13px; text-align:center; font-family:inherit; }
+.filt { display:flex; gap:8px; margin-top:9px; }
+.filt a { padding:7px 16px; border-radius:8px; text-decoration:none; font-weight:800; font-size:13px; font-family:inherit; border:none; cursor:pointer; }
+.colh { display:grid; grid-template-columns:1fr 72px 60px 60px 68px; gap:4px; padding:9px 16px 7px; background:#F4F0E8; border-bottom:1px solid var(--border); flex-shrink:0; font-size:11px; color:var(--muted); font-weight:800; text-transform:uppercase; letter-spacing:0.5px; }
+.colh div:nth-child(1) { text-align:left; }
+.colh div { text-align:center; }
+.scroll { flex:1; overflow-y:auto; }
+.legend { padding:9px 16px; background:#F4F0E8; border-top:1px solid var(--border); display:flex; gap:14px; flex-wrap:wrap; flex-shrink:0; font-size:11px; color:var(--muted); }
+.invrow { display:grid; grid-template-columns:1fr 72px 60px 60px 68px; gap:4px; padding:13px 16px; border-bottom:1px solid var(--border); align-items:center; background:#fff; }
+.invrow.odd { background:var(--cream); }
+.pname { font-weight:800; font-size:14px; color:var(--dark); }
+.psub { font-size:12px; color:var(--mid); margin-top:1px; }
+.stk { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.sn { font-size:17px; font-weight:900; color:var(--blue); min-width:28px; text-align:center; }
+.cen { text-align:center; font-size:15px; font-weight:700; color:var(--mid); }
+.cen.o { color:var(--orange); }
+.net { text-align:center; font-size:15px; font-weight:900; border-radius:9px; padding:5px 0; }
+.net.neg { color:var(--red); background:#FADBD8; }
+.net.pos { color:var(--green); background:#D4F5E2; }
+.net.neu { color:var(--mid); background:#F0F0F0; }
+.adj { width:28px; height:28px; border-radius:7px; border:none; color:#fff; font-size:17px; font-weight:900; cursor:pointer; font-family:inherit; line-height:1; padding:0; }
+.adj.g { background:var(--green); }
+.adj.r { background:var(--red); }
+</style>
+</head>
+<body hx-ext="sse" sse-connect="/events">
+<div class="hdr">
+  <div class="hrow">
+    <a class="back" href="/">← Home</a>
+    <div>
+      <div class="ht">📦 Station 2 · Inventory</div>
+      <div id="inv-sub" class="hs{{if gt .Shortfalls 0}} w{{end}}">{{if gt .Shortfalls 0}}⚠️ {{.Shortfalls}} shortfall{{if ne .Shortfalls 1}}s{{end}}{{else}}All clear ✓{{end}}</div>
+    </div>
+    <div style="width:68px"></div>
+  </div>
+  <div class="tabs">
+    {{range $d := days}}
+    <a class="{{if eq $d $.Day}}tab-on{{else}}tab-off{{end}}" href="/inventory?day={{qesc $d}}&filter={{qesc $.Filter}}">{{$d}}</a>
+    {{end}}
+  </div>
+  <div class="filt">
+    <a href="/inventory?day={{qesc .Day}}&filter=All" style="{{if eq .Filter "All"}}background:#fff;color:var(--green){{else}}background:rgba(255,255,255,0.22);color:#fff{{end}}">All</a>
+    <a href="/inventory?day={{qesc .Day}}&filter=Packages" style="{{if eq .Filter "Packages"}}background:#fff;color:var(--green){{else}}background:rgba(255,255,255,0.22);color:#fff{{end}}">Packages</a>
+    <a href="/inventory?day={{qesc .Day}}&filter=Nucs" style="{{if eq .Filter "Nucs"}}background:#fff;color:var(--green){{else}}background:rgba(255,255,255,0.22);color:#fff{{end}}">Nucs</a>
+  </div>
+</div>
+<div class="colh"><div>Product</div><div>Stock</div><div>Ord</div><div>Pend</div><div>Net</div></div>
+<div id="inv-rows-scroll" class="scroll">
+  <div id="inv-rows-inner"
+    hx-get="/inventory/partials/rows?day={{qesc .Day}}&filter={{qesc .Filter}}"
+    hx-trigger="sse:sync from:body, every 60s"
+    hx-swap="innerHTML">
+{{template "inventory_rows_inner" .}}
+  </div>
+</div>
+<div class="legend">
+  <span><span style="color:var(--blue);font-weight:800">Stock</span> = tap +/− to adjust</span>
+  <span><span style="color:var(--mid);font-weight:800">Ord</span> = total orders</span>
+  <span><span style="color:var(--orange);font-weight:800">Pend</span> = not yet collected</span>
+  <span><span style="color:var(--green);font-weight:800">Net</span> = stock minus pending</span>
+</div>
+</body>
+</html>

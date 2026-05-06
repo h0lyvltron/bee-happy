@@ -1,0 +1,30 @@
+{{define "inventory_rows_inner"}}
+{{range $i, $r := .Rows}}
+<div class="invrow{{if eq (mod $i 2) 1}} odd{{end}}">
+  <div>
+    <div class="pname">{{if eq $r.Type "Package"}}📦 {{$r.Size}}{{else}}🍯 Nuc{{end}}</div>
+    <div class="psub">{{$r.Breed}} · {{$r.Queen}}</div>
+  </div>
+  <div class="stk">
+    <form hx-post="/inventory/adj" hx-swap="none" style="display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:0;border:0">
+      <input type="hidden" name="key" value="{{$r.Key}}">
+      <input type="hidden" name="day" value="{{$.Day}}">
+      <input type="hidden" name="filter" value="{{$.Filter}}">
+      <input type="hidden" name="delta" value="1">
+      <button type="submit" class="adj g">+</button>
+    </form>
+    <div class="sn">{{$r.Stock}}</div>
+    <form hx-post="/inventory/adj" hx-swap="none" style="display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:0;border:0">
+      <input type="hidden" name="key" value="{{$r.Key}}">
+      <input type="hidden" name="day" value="{{$.Day}}">
+      <input type="hidden" name="filter" value="{{$.Filter}}">
+      <input type="hidden" name="delta" value="-1">
+      <button type="submit" class="adj r">−</button>
+    </form>
+  </div>
+  <div class="cen">{{$r.Ordered}}</div>
+  <div class="cen{{if gt $r.Pending 0}} o{{end}}">{{$r.Pending}}</div>
+  <div class="net{{if lt $r.Net 0}} neg{{else if gt $r.Net 0}} pos{{else}} neu{{end}}">{{if gt $r.Net 0}}+{{end}}{{$r.Net}}</div>
+</div>
+{{end}}
+{{end}}
